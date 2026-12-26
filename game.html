@@ -2765,9 +2765,9 @@ addEventListener('resize', () => { if (renderer.xr.isPresenting) return; camera.
 async function checkVR() { const b = $('enter'); if (!navigator.xr) { b.disabled = true; b.textContent = 'VR not available here'; note(isSecureContext ? 'Open this page in the Quest browser.' : 'VR needs a localhost or https:// address.'); return; } const ok = await navigator.xr.isSessionSupported('immersive-vr').catch(() => false); b.disabled = !ok; b.dataset.ok = ok ? '1' : ''; b.textContent = ok ? 'Enter VR' : 'No headset found'; lobby.page(); }
 $('enter').onclick = async () => {
   audio.start(); try {
-    const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] }).catch(() => navigator.xr.requestSession('immersive-vr', {})); if (!(s.enabledFeatures || []).includes('local-floor')) renderer.xr.setReferenceSpaceType('local'); s.addEventListener('end', () => { $('menu').style.display = ''; for (const h of hands) h.let(); lobby.goOut(true); lobby.page(); });
+    let s = null, lastErr = null; for (const init of [{ optionalFeatures: ['local-floor', 'bounded-floor'] }, { optionalFeatures: ['local-floor'] }, {}]) { try { s = await navigator.xr.requestSession('immersive-vr', init); break; } catch (err) { lastErr = err; } } if (!s) throw lastErr; if (!(s.enabledFeatures || []).includes('local-floor')) renderer.xr.setReferenceSpaceType('local'); s.addEventListener('end', () => { $('menu').style.display = ''; for (const h of hands) h.let(); lobby.goOut(true); lobby.page(); });
     camera.rotation.order = 'XYZ'; await renderer.xr.setSession(s); renderer.xr.setFoveation(1); $('menu').style.display = 'none'; arriving = net.state === 'on' || lobby.solo ? 'in' : 'door'; intercom.draw();
-  } catch (e) { note('Could not start VR: ' + e.message); }
+  } catch (e) { note('Could not start VR: ' + (e.name || '') + ' ' + e.message); }
 };
 load().catch(e => { note('Error: ' + e.message); throw e; });
 
